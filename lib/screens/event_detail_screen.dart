@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:campus_life/models/evenement.dart';
+import 'package:campus_life/services/data_service.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final Evenement event;
@@ -11,32 +12,47 @@ class EventDetailScreen extends StatefulWidget {
 }
 
 class _EventDetailScreenState extends State<EventDetailScreen> {
-  // Clé globale pour identifier le formulaire et déclencher la validation
-  final _formKey = GlobalKey<FormState>();
-  
-  // Contrôleurs pour récupérer les valeurs des champs
-  final _nomController = TextEditingController();
-  final _emailController = TextEditingController();
+  final DataService _dataService = DataService();
+  bool _isLoading = false;
 
-  @override
-  void dispose() {
-    // Toujours disposer les contrôleurs pour libérer la mémoire
-    _nomController.dispose();
-    _emailController.dispose();
-    super.dispose();
-  }
+  Future<void> _inscrire() async {
+    setState(() => _isLoading = true);
+    try {
+      // 1. On utilise le DataService pour enregistrer l'inscription
+      // Il va lier l'UID de l'utilisateur actuel à l'ID de l'événement
+      final isNew = await _dataService.sinscrire(widget.event.id);
 
-  void _inscrire() {
-    // Validation du formulaire (Module Interaction Utilisateur)
-    if (_formKey.currentState!.validate()) {
-      // Simulation d'une inscription réussie
+      if (mounted) {
+        if (!isNew) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Vous êtes déjà inscrit."),
+              backgroundColor: Colors.orange,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Félicitations ! Tu es inscrit à cet événement. 🎉"),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        // On retourne à la liste après 1.5 seconde
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (mounted) Navigator.pop(context);
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Inscription validée pour ${widget.event.titre} !'),
-          backgroundColor: Colors.green,
-        ),
+        SnackBar(content: Text("Erreur lors de l'inscription : $e"), backgroundColor: Colors.red),
       );
-      // Ici, on pourrait appeler un service pour envoyer les données au backend
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -79,54 +95,41 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             
             const Divider(height: 40),
 
-            // --- Section Formulaire (Interaction Utilisateur) ---
-            const Text("Inscription", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 15),
-            Form(
-              key: _formKey,
+            // --- Section Inscription (Interaction Utilisateur) ---
+            Padding(
+              padding: const EdgeInsets.all(25.0),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextFormField(
-                    controller: _nomController,
-                    decoration: const InputDecoration(
-                      labelText: 'Nom complet',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.person),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Veuillez entrer votre nom';
-                      }
-                      return null;
-                    },
+                  const Text(
+                    "Prêt pour cet événement ?",
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 15),
-                  TextFormField(
-                    controller: _emailController,
-                    decoration: const InputDecoration(
-                      labelText: 'Email étudiant',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.email),
-                    ),
-                    keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Veuillez entrer votre email';
-                      }
-                      if (!value.contains('@')) {
-                        return 'Email invalide';
-                      }
-                      return null;
-                    },
+                  const SizedBox(height: 10),
+                  const Text(
+                    "En cliquant sur le bouton ci-dessous, tu confirmes ta participation. Tu recevras une notification de rappel avant le début.",
+                    style: TextStyle(color: Colors.grey, fontSize: 14),
                   ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _inscrire,
-                      child: const Text("Je m'inscris"),
-                    ),
-                  ),
+                  const SizedBox(height: 30),
+                  _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _inscrire,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blueAccent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 18),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                              elevation: 0,
+                            ),
+                            child: const Text(
+                              "Confirmer mon inscription",
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
                 ],
               ),
             ),
