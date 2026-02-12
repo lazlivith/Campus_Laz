@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:campus_life/models/evenement.dart';
 import 'package:campus_life/services/data_service.dart';
 import 'package:campus_life/screens/event_detail_screen.dart';
+import 'package:intl/intl.dart';
 
-// Chapitre 7 : Écran listant les inscriptions de l'utilisateur
 class MyInscriptionsScreen extends StatefulWidget {
   const MyInscriptionsScreen({super.key});
 
@@ -12,82 +12,123 @@ class MyInscriptionsScreen extends StatefulWidget {
 }
 
 class _MyInscriptionsScreenState extends State<MyInscriptionsScreen> {
-  // Chapitre 8.1 : Future pour stocker le résultat de l'appel asynchrone
-  late Future<List<Evenement>> _inscriptionsFuture;
   final DataService _dataService = DataService();
 
-  @override
-  void initState() {
-    super.initState();
-    _loadInscriptions();
-  }
-
-  // Méthode pour charger les inscriptions
-  void _loadInscriptions() {
-    setState(() {
-      _inscriptionsFuture = _dataService.getMesInscriptions();
-    });
-  }
-
-  Widget _buildEventCard(Evenement event, BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
+  // Widget de carte style Figma adapté au mode sombre
+  Widget _buildFigmaEventCard(Evenement event, BuildContext context) {
+    return GestureDetector(
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => EventDetailScreen(event: event)),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Stack(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 25),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.05), // Fond de carte semi-transparent sombre
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(color: Colors.white10), // Bordure subtile
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Positioned.fill(
-              child: event.imageUrl != null && event.imageUrl!.isNotEmpty
-                  ? Image.network(
-                      event.imageUrl!,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      color: Colors.grey.shade300,
-                      child: Center(
-                        child: Text(
-                          event.titre.isNotEmpty ? event.titre[0] : '?',
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+            // Image avec bouton favoris
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+                  child: Image.network(
+                    event.imageUrl ?? '',
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 180, 
+                      color: Colors.white10, 
+                      child: const Icon(Icons.image, color: Colors.white24),
                     ),
-            ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withOpacity(0.35),
-                      Colors.black.withOpacity(0.6),
-                    ],
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: 12,
-              bottom: 12,
-              right: 12,
-              child: Text(
-                event.titre,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                Positioned(
+                  top: 15,
+                  right: 15,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.3),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.favorite, color: Colors.red, size: 20),
+                  ),
                 ),
+              ],
+            ),
+            
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.titre,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white, // Texte blanc
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  
+                  // Date et Lieu
+                  Row(
+                    children: [
+                      const Icon(Icons.calendar_month, size: 16, color: Color(0xFFFF9900)),
+                      const SizedBox(width: 5),
+                      Text(
+                        DateFormat('dd MMM, yyyy').format(event.date),
+                        style: const TextStyle(color: Colors.white54, fontSize: 13),
+                      ),
+                      const SizedBox(width: 15),
+                      const Icon(Icons.location_on, size: 16, color: Color(0xFFFF9900)),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          event.lieu,
+                          style: const TextStyle(color: Colors.white54, fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  
+                  // Footer (Membres + Bouton)
+                  Row(
+                    children: [
+                      _buildStackedAvatars(),
+                      const SizedBox(width: 8),
+                      const Text(
+                        "Participants", 
+                        style: TextStyle(fontSize: 12, color: Colors.white38),
+                      ),
+                      const Spacer(),
+                      // Bouton Details
+                      ElevatedButton(
+                        onPressed: () {},
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF9900), // Orange pour contraster le noir
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          "DETAILS", 
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
@@ -96,62 +137,71 @@ class _MyInscriptionsScreenState extends State<MyInscriptionsScreen> {
     );
   }
 
+  // Petit widget pour les avatars empilés
+  Widget _buildStackedAvatars() {
+    return SizedBox(
+      width: 50,
+      height: 25,
+      child: Stack(
+        children: [
+          CircleAvatar(radius: 12, backgroundColor: Colors.blueGrey[800]),
+          Positioned(left: 15, child: CircleAvatar(radius: 12, backgroundColor: Colors.orange[200])),
+          Positioned(
+            left: 28, 
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: const BoxDecoration(color: Color(0xFFFF9900), shape: BoxShape.circle),
+              child: const Text("+5", style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold)),
+            )
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF11111E), // Ton fond sombre Ynov/Figma
       appBar: AppBar(
-        title: const Text('Event'),
+        title: const Text('Mes Inscriptions', style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        backgroundColor: Colors.transparent, // AppBar transparente
+        foregroundColor: Colors.white,
+        centerTitle: true,
       ),
-      // Chapitre 8.1 : FutureBuilder pour gérer l'état de la requête asynchrone
-      body: FutureBuilder<List<Evenement>>(
-        future: _inscriptionsFuture,
+      body: StreamBuilder<List<Evenement>>(
+        stream: _dataService.getMesInscriptionsStream(),
         builder: (context, snapshot) {
-          // État de chargement
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator(color: Color(0xFFFF9900)));
           }
 
-          // État d'erreur
           if (snapshot.hasError) {
-            return Center(child: Text("Erreur: ${snapshot.error}"));
+            return Center(child: Text("Erreur: ${snapshot.error}", style: const TextStyle(color: Colors.white)));
           }
 
-          // État de succès
           if (snapshot.hasData) {
             final evenements = snapshot.data!;
 
-            // Chapitre 4.1 : Condition pour vérifier si la liste est vide
             if (evenements.isEmpty) {
               return const Center(
                 child: Text(
-                  'Vous n\'êtes inscrit à aucun événement.',
-                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                  'Aucune inscription trouvée.', 
+                  style: TextStyle(color: Colors.white54, fontSize: 16),
                 ),
               );
             }
 
-            // Affichage en grille (style image)
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: GridView.builder(
-                itemCount: evenements.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 14,
-                  crossAxisSpacing: 14,
-                  childAspectRatio: 0.9,
-                ),
-                itemBuilder: (context, index) {
-                  final event = evenements[index];
-                  return _buildEventCard(event, context);
-                },
-              ),
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+              itemCount: evenements.length,
+              itemBuilder: (context, index) {
+                return _buildFigmaEventCard(evenements[index], context);
+              },
             );
           }
-          return const Center(child: Text('Aucune inscription à afficher.'));
+          return const Center(child: Text('Aucune donnée.', style: TextStyle(color: Colors.white)));
         },
       ),
     );

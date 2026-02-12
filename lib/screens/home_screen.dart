@@ -16,7 +16,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  // Liste des pages (Logique inchangée)
   final List<Widget> _pages = [
     const EventListScreen(),
     const MyInscriptionsScreen(),
@@ -24,280 +23,128 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    setState(() => _selectedIndex = index);
   }
 
-  // 🎨 Construire le Drawer (Menu latéral)
+  // Drawer aux couleurs Figma (Dark & Orange)
   Widget _buildDrawer(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     
     return Drawer(
+      backgroundColor: const Color(0xFF11111E),
       child: Column(
         children: [
-          // 👤 Header du profil
           FutureBuilder<DocumentSnapshot>(
-            future: FirebaseFirestore.instance
-                .collection('users')
-                .doc(user?.uid)
-                .get(),
+            future: FirebaseFirestore.instance.collection('users').doc(user?.uid).get(),
             builder: (context, snapshot) {
-              if (snapshot.hasData && snapshot.data!.exists) {
-                final userData = snapshot.data!.data() as Map<String, dynamic>;
-                final nom = userData['nom'] ?? 'Utilisateur';
-                final prenom = userData['prenom'] ?? '';
-                final email = userData['email'] ?? 'email@campus.com';
-                final photoUrl = userData['photoUrl'];
+              final userData = snapshot.data?.data() as Map<String, dynamic>?;
+              final nom = userData?['nom'] ?? 'Utilisateur';
+              final prenom = userData?['prenom'] ?? '';
+              final photoUrl = userData?['photoUrl'];
 
-                return Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.blueAccent,
-                    borderRadius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(20),
-                      bottomRight: Radius.circular(20),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 20),
-                      // Photo de profil
-                      CircleAvatar(
-                        radius: 40,
-                        backgroundColor: Colors.white,
-                        backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-                            ? NetworkImage(photoUrl)
-                            : null,
-                        child: photoUrl == null || photoUrl.isEmpty
-                            ? const Icon(Icons.person, size: 50, color: Colors.blueAccent)
-                            : null,
-                      ),
-                      const SizedBox(height: 15),
-                      // Nom et Email
-                      Text(
-                        '$prenom $nom',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        email,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.white70,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                    ],
-                  ),
-                );
-              }
               return Container(
-                padding: const EdgeInsets.all(20),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 60, 20, 30),
                 decoration: BoxDecoration(
-                  color: Colors.blueAccent,
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
+                  color: const Color(0xFFFF9900).withOpacity(0.1),
+                  border: const Border(bottom: BorderSide(color: Colors.white10)),
                 ),
-                child: const SizedBox(height: 120),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 35,
+                      backgroundColor: Colors.white10,
+                      backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
+                      child: photoUrl == null ? const Icon(Icons.person, size: 40, color: Color(0xFFFF9900)) : null,
+                    ),
+                    const SizedBox(height: 15),
+                    Text('$prenom $nom', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                    Text(user?.email ?? '', style: const TextStyle(fontSize: 13, color: Colors.white54)),
+                  ],
+                ),
               );
             },
           ),
-
-          // 📋 Menu Items
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 20),
+              padding: const EdgeInsets.symmetric(vertical: 10),
               children: [
-                _buildDrawerItem(
-                  context,
-                  icon: Icons.person_outline,
-                  title: 'Mon Profil',
-                  onTap: () {
-                    setState(() => _selectedIndex = 2);
-                    Navigator.pop(context);
-                  },
-                ),
-                _buildDrawerItem(
-                  context,
-                  icon: Icons.confirmation_number_outlined,
-                  title: 'Mes Inscriptions',
-                  onTap: () {
-                    setState(() => _selectedIndex = 1);
-                    Navigator.pop(context);
-                  },
-                ),
-                _buildDrawerItem(
-                  context,
-                  icon: Icons.explore_outlined,
-                  title: 'Découvrir Événements',
-                  onTap: () {
-                    setState(() => _selectedIndex = 0);
-                    Navigator.pop(context);
-                  },
-                ),
-                _buildDrawerItem(
-                  context,
-                  icon: Icons.notifications_outlined,
-                  title: 'Notifications',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const NotificationsScreen(),
-                      ),
-                    );
-                  },
-                ),
+                _buildDrawerItem(context, Icons.explore_rounded, 'Découvrir', 0),
+                _buildDrawerItem(context, Icons.confirmation_number_rounded, 'Mes Inscriptions', 1),
+                _buildDrawerItem(context, Icons.person_rounded, 'Mon Profil', 2),
+                _buildDrawerItem(context, Icons.notifications_rounded, 'Notifications', -1, isNav: false),
               ],
             ),
           ),
-
-          // 🔓 Bouton Déconnexion
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: Colors.grey[300]!),
-              ),
-            ),
-            child: _buildDrawerItem(
-              context,
-              icon: Icons.logout,
-              title: 'Déconnexion',
-              isDestructive: true,
-              onTap: () {
-                Navigator.pop(context);
-                FirebaseAuth.instance.signOut();
-              },
-            ),
-          ),
+          const Divider(color: Colors.white10),
+          _buildDrawerItem(context, Icons.logout_rounded, 'Déconnexion', -1, isDestructive: true),
+          const SizedBox(height: 20),
         ],
       ),
     );
   }
 
-  // 🎨 Widget pour les items du menu
-  Widget _buildDrawerItem(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    bool isDestructive = false,
-  }) {
+  Widget _buildDrawerItem(BuildContext context, IconData icon, String title, int index, {bool isDestructive = false, bool isNav = true}) {
+    bool isSelected = _selectedIndex == index;
     return ListTile(
-      leading: Icon(
-        icon,
-        color: isDestructive ? Colors.red : Colors.blueAccent,
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontWeight: FontWeight.w500,
-          color: isDestructive ? Colors.red : Colors.black,
-          fontSize: 15,
-        ),
-      ),
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 25, vertical: 5),
+      leading: Icon(icon, color: isDestructive ? Colors.redAccent : (isSelected ? const Color(0xFFFF9900) : Colors.white54)),
+      title: Text(title, style: TextStyle(color: isDestructive ? Colors.redAccent : (isSelected ? Colors.white : Colors.white70), fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+      onTap: () {
+        Navigator.pop(context);
+        if (isNav && index != -1) {
+          setState(() => _selectedIndex = index);
+        } else if (title == 'Notifications') {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const NotificationsScreen()));
+        } else if (isDestructive) {
+          FirebaseAuth.instance.signOut();
+        }
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      // 🎨 Drawer (Menu latéral)
+      backgroundColor: const Color(0xFF11111E), // Fond sombre Ynov Figma
       drawer: _buildDrawer(context),
-      // AppBar avec titre et logo
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        foregroundColor: Colors.blueAccent,
-        title: const Text(
-          'Campus Life',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
-            color: Colors.blueAccent,
-          ),
-        ),
         centerTitle: true,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text(
+          'CAMPUS LIFE',
+          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2, fontSize: 20, color: Colors.white),
+        ),
       ),
-      // Utilisation d'un IndexedStack pour conserver l'état des pages (évite de recharger)
       body: IndexedStack(
         index: _selectedIndex,
         children: _pages,
       ),
-      
-      // Design de la BottomNavigationBar inspiré de Figma
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 20,
-              offset: const Offset(0, -5),
-            ),
-          ],
+        padding: const EdgeInsets.only(bottom: 20, left: 20, right: 20, top: 10),
+        decoration: const BoxDecoration(
+          color: Colors.transparent,
         ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
-            child: BottomNavigationBar(
-              elevation: 0,
-              backgroundColor: Colors.transparent,
-              type: BottomNavigationBarType.fixed,
-              currentIndex: _selectedIndex,
-              onTap: _onItemTapped,
-              
-              // Style des labels (Texte)
-              selectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 12,
-              ),
-              
-              // Couleurs Figma
-              selectedItemColor: Colors.blueAccent,
-              unselectedItemColor: Colors.grey.shade400,
-              
-              items: [
-                BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Icon(_selectedIndex == 0 ? Icons.explore : Icons.explore_outlined),
-                  ),
-                  label: 'Découvrir',
-                ),
-                BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Icon(_selectedIndex == 1 ? Icons.event : Icons.event_outlined),
-                  ),
-                  label: 'Events',
-                ),
-                BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Icon(_selectedIndex == 2 ? Icons.person_rounded : Icons.person_outline_rounded),
-                  ),
-                  label: 'Profil',
-                ),
-              ],
-            ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(25),
+          child: BottomNavigationBar(
+            elevation: 0,
+            backgroundColor: const Color(0xFF1E1E2C), // Gris foncé figma
+            type: BottomNavigationBarType.fixed,
+            currentIndex: _selectedIndex,
+            onTap: _onItemTapped,
+            selectedItemColor: const Color(0xFFFF9900), // Orange Figma
+            unselectedItemColor: Colors.white24,
+            showSelectedLabels: true,
+            showUnselectedLabels: false,
+            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+            items: const [
+              BottomNavigationBarItem(icon: Icon(Icons.grid_view_rounded), label: 'Découvrir'),
+              BottomNavigationBarItem(icon: Icon(Icons.confirmation_number_rounded), label: 'Mes Inscriptions'),
+              BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Profil'),
+            ],
           ),
         ),
       ),

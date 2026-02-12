@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -24,7 +23,8 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
     if (image != null) {
       setState(() => _isUpdating = true);
       try {
-        String? imageUrl = await _uploadService.uploadImage(File(image.path));
+        final bytes = await image.readAsBytes();
+        String? imageUrl = await _uploadService.uploadImageBytes(bytes, filename: image.name);
         
         if (imageUrl != null) {
           await FirebaseFirestore.instance

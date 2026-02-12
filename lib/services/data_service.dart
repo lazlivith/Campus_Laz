@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:campus_life/models/evenement.dart';
+import 'package:campus_life/services/notification_service.dart';
 import 'package:campus_life/services/upload_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -39,7 +40,9 @@ class DataService {
 
     String? imageUrl;
     try {
-      if (imagePath != null) {
+      if (imageBytes != null) {
+        imageUrl = await _uploadService.uploadImageBytes(imageBytes);
+      } else if (imagePath != null) {
         // Upload via ImgBB
         imageUrl = await _uploadService.uploadImage(File(imagePath));
         if (imageUrl != null) {
@@ -120,6 +123,33 @@ class DataService {
     return true;
   }
 
+  Future<void> desinscrire(String eventId) async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+
+    final existing = await _db
+        .collection('inscription')
+        .where('idEtudiant', isEqualTo: user.uid)
+        .where('idEvenement', isEqualTo: eventId)
+        .get();
+
+    for (final doc in existing.docs) {
+      await _db.collection('inscription').doc(doc.id).delete();
+    }
+  }
+
+  Stream<bool> isInscritStream(String eventId) {
+    final user = _auth.currentUser;
+    if (user == null) return Stream<bool>.value(false);
+
+    return _db
+        .collection('inscription')
+        .where('idEtudiant', isEqualTo: user.uid)
+        .where('idEvenement', isEqualTo: eventId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.isNotEmpty);
+  }
+
   // Créer une notification pour l'inscription à un événement
   Future<void> _createInscriptionNotification(String eventId) async {
     try {
@@ -166,6 +196,32 @@ class DataService {
     return eventsSnapshot.docs.map((doc) => Evenement.fromJson(doc.data(), doc.id)).toList();
   }
 
+  Stream<List<Evenement>> getMesInscriptionsStream() {
+    final user = _auth.currentUser;
+    if (user == null) return Stream<List<Evenement>>.value([]);
+
+    return _db
+        .collection('inscription')
+        .where('idEtudiant', isEqualTo: user.uid)
+        .snapshots()
+        .asyncMap((inscriptions) async {
+      if (inscriptions.docs.isEmpty) return <Evenement>[];
+
+      final eventIds = inscriptions.docs
+          .map((doc) => doc.data()['idEvenement'] as String)
+          .toList();
+
+      final eventsSnapshot = await _db
+          .collection('evenements')
+          .where(FieldPath.documentId, whereIn: eventIds)
+          .get();
+
+      return eventsSnapshot.docs
+          .map((doc) => Evenement.fromJson(doc.data(), doc.id))
+          .toList();
+    });
+  }
+
   // Mettre à jour un événement et notifier les inscrits
   Future<void> updateEvenement(
     String eventId, {
@@ -174,10 +230,13 @@ class DataService {
     required String lieu,
     String? description,
     String? imagePath,
+    Uint8List? imageBytes,
   }) async {
     try {
       String? imageUrl;
-      if (imagePath != null) {
+      if (imageBytes != null) {
+        imageUrl = await _uploadService.uploadImageBytes(imageBytes);
+      } else if (imagePath != null) {
         imageUrl = await _uploadService.uploadImage(File(imagePath));
       }
 
@@ -198,6 +257,7 @@ class DataService {
       rethrow;
     }
   }
+
 
   // Notifier les utilisateurs inscrits d'une mise à jour d'événement
   Future<void> _notifyEventUpdate(String eventId, String eventTitle) async {

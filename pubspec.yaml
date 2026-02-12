@@ -18,14 +18,24 @@ dependencies:
   intl: ^0.19.0
   flutter_local_notifications: ^17.2.2
   google_sign_in: ^6.2.1
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^2.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/ynovlogo2.png"
+  min_sdk_android: 21
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/
+    - assets/images/ynov_logo.png
     - assets/ynovlogo2.png
+    - assets/school.png
+  

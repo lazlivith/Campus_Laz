@@ -20,6 +20,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   final DataService _dataService = DataService();
   
   DateTime? _selectedDate;
+  TimeOfDay? _selectedTime;
   XFile? _imageFile;
   Uint8List? _selectedImageBytes;
   bool _isFeatured = false;
@@ -35,6 +36,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       _descriptionController.text = event.description ?? '';
       _locationController.text = event.lieu;
       _selectedDate = event.date;
+      _selectedTime = TimeOfDay.fromDateTime(event.date);
     }
   }
 
@@ -85,26 +87,59 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     if (picked != null) setState(() => _selectedDate = picked);
   }
 
+  Future<void> _selectTime(BuildContext context) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime ?? TimeOfDay.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFFFF9900),
+              onPrimary: Colors.white,
+              surface: Color(0xFF1E1E2C),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) setState(() => _selectedTime = picked);
+  }
+
   Future<void> _uploadEvent() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
     try {
+      final baseDate = _selectedDate ?? DateTime.now();
+      final time = _selectedTime ?? TimeOfDay.now();
+      final eventDateTime = DateTime(
+        baseDate.year,
+        baseDate.month,
+        baseDate.day,
+        time.hour,
+        time.minute,
+      );
+
       if (_isEdit) {
         await _dataService.updateEvenement(
           widget.eventToEdit!.id,
           titre: _titleController.text,
-          date: _selectedDate ?? widget.eventToEdit!.date,
+          date: eventDateTime,
           lieu: _locationController.text.isNotEmpty ? _locationController.text : "À déterminer",
           description: _descriptionController.text,
           imagePath: _imageFile?.path,
+          imageBytes: _selectedImageBytes,
         );
       } else {
         await _dataService.addEvenement(
           titre: _titleController.text,
-          date: _selectedDate ?? DateTime.now(),
+          date: eventDateTime,
           lieu: _locationController.text.isNotEmpty ? _locationController.text : "À déterminer",
           description: _descriptionController.text,
           imagePath: _imageFile?.path,
+          imageBytes: _selectedImageBytes,
         );
       }
       if (mounted) Navigator.pop(context);
@@ -219,6 +254,31 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         const SizedBox(width: 12),
                         Text(
                           _selectedDate == null ? 'Sélectionner une date' : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
+                          style: const TextStyle(color: Colors.white, fontSize: 15),
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.white24),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // Sélecteur d'heure
+                const Text("Heure de l'événement", style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: Colors.white70)),
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () => _selectTime(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.05), borderRadius: BorderRadius.circular(15)),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.access_time_rounded, color: Color(0xFFFF9900), size: 20),
+                        const SizedBox(width: 12),
+                        Text(
+                          _selectedTime == null ? 'Sélectionner une heure' : _selectedTime!.format(context),
                           style: const TextStyle(color: Colors.white, fontSize: 15),
                         ),
                         const Spacer(),

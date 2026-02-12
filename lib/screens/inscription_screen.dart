@@ -151,7 +151,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               elevation: 0,
                             ),
                             child: const Text(
-                              "Finaliser l'inscription",
+                              "S'inscrire",
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                           ),

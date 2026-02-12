@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'inscription_screen.dart'; // Vérifiez le nom du fichier
+import 'inscription_screen.dart';
 import 'home_screen.dart';
 
 
@@ -59,6 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _signInWithGoogle() async {
     setState(() => _isLoading = true);
     try {
+      // Le Client ID (259093705664-r35rjlmk0906a343nhktvae882repcgt.apps.googleusercontent.com)
+      // est détecté automatiquement via le fichier google-services.json (Android) ou Info.plist (iOS).
+      // Sur iOS, assurez-vous que le schéma d'URL inversé est bien configuré dans Info.plist.
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) {
         // L'utilisateur a annulé le processus de connexion
@@ -145,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 80),
-                // Logo ou Icone
+                // Logo
                 Center(
                   child: Container(
                     padding: const EdgeInsets.all(20),
@@ -153,7 +156,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: const Color(0xFFFF9900).withOpacity(0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.school_rounded, color: Color(0xFFFF9900), size: 60),
+                    child: Image.asset(
+                      'assets/images/ynov_logo.png',
+                      width: 60,
+                      height: 60,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 40),
